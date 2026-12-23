@@ -334,8 +334,9 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = webhookUrl,
                     onValueChange = {
-                        webhookUrl = it
-                        settings.webhookUrl = it
+                        val cleaned = it.replace(Regex("[\\r\\n]+"), "")
+                        webhookUrl = cleaned
+                        settings.webhookUrl = cleaned
                     },
                     label = { Text("Webhook URL") },
                     placeholder = { Text("https://example.com/api/capture") },
@@ -348,8 +349,9 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = apiKey,
                     onValueChange = {
-                        apiKey = it
-                        settings.apiKey = it
+                        val cleaned = it.replace(Regex("[\\r\\n]+"), "")
+                        apiKey = cleaned
+                        settings.apiKey = cleaned
                     },
                     label = { Text("API Key / Bearer Token (Optional)") },
                     placeholder = { Text("sk-...") },

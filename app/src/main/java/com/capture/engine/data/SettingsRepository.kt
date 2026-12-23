@@ -11,12 +11,14 @@ class SettingsRepository(context: Context) {
         context.getSharedPreferences("capture_engine_prefs", Context.MODE_PRIVATE)
 
     var webhookUrl: String
-        get() = prefs.getString(KEY_WEBHOOK_URL, "https://httpbin.org/post") ?: "https://httpbin.org/post"
-        set(value) = prefs.edit().putString(KEY_WEBHOOK_URL, value).apply()
+        get() = (prefs.getString(KEY_WEBHOOK_URL, "https://httpbin.org/post") ?: "https://httpbin.org/post")
+            .replace(Regex("[\\r\\n]+"), "").trim()
+        set(value) = prefs.edit().putString(KEY_WEBHOOK_URL, value.replace(Regex("[\\r\\n]+"), "").trim()).apply()
 
     var apiKey: String
-        get() = prefs.getString(KEY_API_KEY, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_API_KEY, value).apply()
+        get() = (prefs.getString(KEY_API_KEY, "") ?: "")
+            .replace(Regex("[\\r\\n]+"), "").trim()
+        set(value) = prefs.edit().putString(KEY_API_KEY, value.replace(Regex("[\\r\\n]+"), "").trim()).apply()
 
     var retryIntervalMinutes: Int
         get() = prefs.getInt(KEY_RETRY_INTERVAL, 5)

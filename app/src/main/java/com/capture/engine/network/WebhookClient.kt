@@ -27,30 +27,34 @@ class WebhookClient(private val okHttpClient: OkHttpClient = defaultClient()) {
         apiKey: String? = null
     ): WebhookResult = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
-        val mediaType = "application/json; charset=utf-8".toMediaType()
-        val requestBody = jsonPayload.toRequestBody(mediaType)
-
-        val requestBuilder = Request.Builder()
-            .url(url)
-            .post(requestBody)
-            .addHeader("User-Agent", "CaptureEngine-Android/1.0")
-
-        if (!apiKey.isNullOrBlank()) {
-            requestBuilder.addHeader("Authorization", "Bearer $apiKey")
-        }
+        val sanitizedUrl = url.replace(Regex("[\\r\\n]+"), "").trim()
+        val sanitizedApiKey = apiKey?.replace(Regex("[\\r\\n]+"), "")?.trim()
 
         try {
-            val response = okHttpClient.newCall(requestBuilder.build()).execute()
-            val duration = System.currentTimeMillis() - startTime
-            val body = response.body?.string()
+            val mediaType = "application/json; charset=utf-8".toMediaType()
+            val requestBody = jsonPayload.toRequestBody(mediaType)
 
-            WebhookResult(
-                isSuccess = response.isSuccessful,
-                statusCode = response.code,
-                responseTimeMs = duration,
-                responseBody = body,
-                errorMessage = if (!response.isSuccessful) "HTTP ${response.code}: ${response.message}" else null
-            )
+            val requestBuilder = Request.Builder()
+                .url(sanitizedUrl)
+                .post(requestBody)
+                .addHeader("User-Agent", "CaptureEngine-Android/1.0")
+
+            if (!sanitizedApiKey.isNullOrBlank()) {
+                requestBuilder.addHeader("Authorization", "Bearer $sanitizedApiKey")
+            }
+
+            okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
+                val duration = System.currentTimeMillis() - startTime
+                val body = response.body?.string()
+
+                WebhookResult(
+                    isSuccess = response.isSuccessful,
+                    statusCode = response.code,
+                    responseTimeMs = duration,
+                    responseBody = body,
+                    errorMessage = if (!response.isSuccessful) "HTTP ${response.code}: ${response.message}" else null
+                )
+            }
         } catch (e: IOException) {
             val duration = System.currentTimeMillis() - startTime
             Log.e("WebhookClient", "Network error sending payload", e)
