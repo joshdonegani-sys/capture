@@ -10,6 +10,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.logging.HttpLoggingInterceptor
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 data class WebhookResult(
     val isSuccess: Boolean,
@@ -27,20 +29,23 @@ class WebhookClient(private val okHttpClient: OkHttpClient = defaultClient()) {
         apiKey: String? = null
     ): WebhookResult = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
-        val sanitizedUrl = url.replace(Regex("[\\r\\n]+"), "").trim()
-        val sanitizedApiKey = apiKey?.replace(Regex("[\\r\\n]+"), "")?.trim()
+        val cleanUrl = url.replace(Regex("[\\r\\n]+"), "").trim()
+        val cleanSecret = apiKey?.replace(Regex("[\\r\\n]+"), "")?.trim()?.takeIf { it.isNotEmpty() }
 
         try {
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = jsonPayload.toRequestBody(mediaType)
 
             val requestBuilder = Request.Builder()
-                .url(sanitizedUrl)
+                .url(cleanUrl)
                 .post(requestBody)
                 .addHeader("User-Agent", "CaptureEngine-Android/1.0")
 
-            if (!sanitizedApiKey.isNullOrBlank()) {
-                requestBuilder.addHeader("Authorization", "Bearer $sanitizedApiKey")
+            if (cleanSecret != null) {
+                val timestampSec = (System.currentTimeMillis() / 1000L).toString()
+                val signature = hmacSha256Hex(cleanSecret, "$timestampSec.$jsonPayload")
+                requestBuilder.addHeader("X-Loom-Timestamp", timestampSec)
+                requestBuilder.addHeader("X-Loom-Signature", "sha256=$signature")
             }
 
             okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
@@ -79,6 +84,12 @@ class WebhookClient(private val okHttpClient: OkHttpClient = defaultClient()) {
     }
 
     companion object {
+        internal fun hmacSha256Hex(secret: String, message: String): String {
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+            return mac.doFinal(message.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        }
+
         fun defaultClient(): OkHttpClient {
             val logging = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BASIC

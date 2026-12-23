@@ -353,8 +353,8 @@ fun SettingsScreen(
                         apiKey = cleaned
                         settings.apiKey = cleaned
                     },
-                    label = { Text("API Key / Bearer Token (Optional)") },
-                    placeholder = { Text("sk-...") },
+                    label = { Text("Webhook Secret (HMAC-SHA256)") },
+                    placeholder = { Text("LOOM_WEBHOOK_SECRET") },
                     leadingIcon = { Icon(Icons.Default.Key, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
