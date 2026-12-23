@@ -51,13 +51,17 @@ class WebhookClient(private val okHttpClient: OkHttpClient = defaultClient()) {
             okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
                 val duration = System.currentTimeMillis() - startTime
                 val body = response.body?.string()
+                val bodySnippet = body?.trim()?.takeIf { it.isNotEmpty() }?.take(300)
 
                 WebhookResult(
                     isSuccess = response.isSuccessful,
                     statusCode = response.code,
                     responseTimeMs = duration,
                     responseBody = body,
-                    errorMessage = if (!response.isSuccessful) "HTTP ${response.code}: ${response.message}" else null
+                    errorMessage = if (!response.isSuccessful) {
+                        val base = "HTTP ${response.code}: ${response.message}".trimEnd(':', ' ')
+                        if (bodySnippet != null) "$base — $bodySnippet" else base
+                    } else null
                 )
             }
         } catch (e: IOException) {
