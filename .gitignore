@@ -11,4 +11,6 @@ build/
 local.properties
 *.log
 *.png
+!app/src/main/res/**/*.png
+!app/docs/branding/*.png
 
